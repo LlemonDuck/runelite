@@ -29,16 +29,22 @@ import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.client.RuneLite;
 import net.runelite.client.callback.ClientThread;
+import net.runelite.client.config.ConfigManager;
 import net.runelite.jshell.ShellPanel;
 
 @Singleton
 class ShellFrame extends DevToolsFrame
 {
+	private static final String CONFIG_GROUP = "devtools";
+	private static final String SCRIPT_KEY = "shellScript";
+
+	private final ConfigManager configManager;
 	private final ShellPanel shellPanel;
 
 	@Inject
-	ShellFrame(ClientThread clientThread, ScheduledExecutorService executor)
+	ShellFrame(ClientThread clientThread, ScheduledExecutorService executor, ConfigManager configManager)
 	{
+		this.configManager = configManager;
 		this.shellPanel = new ShellPanel(executor)
 		{
 			@Override
@@ -47,6 +53,13 @@ class ShellFrame extends DevToolsFrame
 				clientThread.invoke(r);
 			}
 		};
+
+		String savedScript = configManager.getConfiguration(CONFIG_GROUP, SCRIPT_KEY);
+		if (savedScript != null)
+		{
+			shellPanel.setScript(savedScript);
+		}
+
 		setContentPane(shellPanel);
 
 		setTitle("RuneLite Shell");
@@ -65,6 +78,7 @@ class ShellFrame extends DevToolsFrame
 	public void close()
 	{
 		super.close();
+		configManager.setConfiguration(CONFIG_GROUP, SCRIPT_KEY, shellPanel.getScript());
 		shellPanel.freeContext();
 	}
 }

@@ -201,6 +201,16 @@ public abstract class ShellPanel extends JPanel
 		JShell.builder();
 	}
 
+	public String getScript()
+	{
+		return textArea.getText();
+	}
+
+	public void setScript(String script)
+	{
+		textArea.setText(script);
+	}
+
 	public void switchContext(Injector injector)
 	{
 		freeContext();
