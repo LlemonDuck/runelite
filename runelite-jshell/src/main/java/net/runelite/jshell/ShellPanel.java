@@ -34,14 +34,19 @@ import java.awt.Font;
 import java.awt.RenderingHints;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
+import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.StringJoiner;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicReference;
@@ -74,6 +79,8 @@ import org.slf4j.LoggerFactory;
 @Slf4j
 public abstract class ShellPanel extends JPanel
 {
+	private static final String INCLUDE_PREFIX = "//!include";
+
 	private final ScheduledExecutorService executor;
 
 	private final RSyntaxTextArea textArea;
@@ -410,7 +417,17 @@ public abstract class ShellPanel extends JPanel
 
 	protected void run()
 	{
-		String text = textArea.getText();
+		String text;
+		try
+		{
+			text = getExpandedScript();
+		}
+		catch (IOException e)
+		{
+			logToConsole("Error expanding script: " + e.getMessage());
+			return;
+		}
+
 		executor.submit(() ->
 		{
 			shell.snippets()
@@ -460,6 +477,44 @@ public abstract class ShellPanel extends JPanel
 				}
 			}
 		});
+	}
+
+	private String getExpandedScript() throws IOException
+	{
+		String content = textArea.getText();
+
+		String[] lines = content.split("\n");
+		for (int i = 0; i < lines.length; i++)
+		{
+			lines[i] = expandOpen(lines[i], i + 1);
+		}
+
+		return String.join("\n", lines);
+	}
+
+	private String expandOpen(String line, int lineNumber) throws IOException
+	{
+		if (!line.startsWith(INCLUDE_PREFIX))
+		{
+			return line;
+		}
+
+		String relative = line.substring(INCLUDE_PREFIX.length()).trim();
+		Path path;
+		try
+		{
+			path = Paths.get(relative);
+		}
+		catch (Exception e)
+		{
+			throw new IOException("line " + lineNumber + ": include-file '" + relative + "' is malformed", e);
+		}
+		if (!Files.exists(path) || !Files.isRegularFile(path))
+		{
+			throw new IOException("line " + lineNumber + ": include-file '" + relative + "' doesn't exist");
+		}
+
+		return Files.readString(path);
 	}
 
 	protected abstract void invokeOnClientThread(Runnable r);
