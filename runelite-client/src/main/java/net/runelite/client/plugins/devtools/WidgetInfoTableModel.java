@@ -24,6 +24,8 @@
  */
 package net.runelite.client.plugins.devtools;
 
+import com.google.common.collect.BiMap;
+import com.google.common.collect.HashBiMap;
 import com.google.common.collect.ImmutableMap;
 import com.google.inject.Inject;
 import java.util.ArrayList;
@@ -34,11 +36,15 @@ import javax.swing.SwingUtilities;
 import javax.swing.table.AbstractTableModel;
 import net.runelite.api.Client;
 import net.runelite.api.WidgetNode;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
+import net.runelite.api.widgets.WidgetType;
 import net.runelite.client.callback.ClientThread;
 
 public class WidgetInfoTableModel extends AbstractTableModel
 {
+	private static final BiMap<Integer, String> WIDGET_TYPE_NAMES = HashBiMap.create(DevToolsPlugin.loadFieldNames(WidgetType.class));
+
 	@Inject
 	private ClientThread clientThread;
 
@@ -142,7 +148,7 @@ public class WidgetInfoTableModel extends AbstractTableModel
 		List<WidgetField<?>> out = new ArrayList<>();
 
 		out.add(new WidgetField<>("Id", Widget::getId));
-		out.add(new WidgetField<>("Type", Widget::getType, Widget::setType, Integer.class));
+		out.add(new WidgetField<>("Type", WidgetInfoTableModel::getWidgetType, WidgetInfoTableModel::setWidgetType, String.class));
 		out.add(new WidgetField<>("ContentType", Widget::getContentType, Widget::setContentType, Integer.class));
 		out.add(new WidgetField<>("ParentId", Widget::getParentId));
 		out.add(new WidgetField<>("SelfHidden", Widget::isSelfHidden, Widget::setHidden, Boolean.class));
@@ -216,5 +222,27 @@ public class WidgetInfoTableModel extends AbstractTableModel
 		out.add(new WidgetField<>("OnVarTransmitListener", Widget::getOnVarTransmitListener));
 
 		return out;
+	}
+
+	private static String getWidgetType(Widget w)
+	{
+		String name = WIDGET_TYPE_NAMES.get(w.getType());
+		if (name != null)
+		{
+			return name + " (" + w.getType() + ")";
+		}
+
+		return Integer.toString(w.getType());
+	}
+
+	private static void setWidgetType(Widget w, String s)
+	{
+		Integer i = WIDGET_TYPE_NAMES.inverse().get(s);
+		if (i != null)
+		{
+			w.setType(i);
+		}
+
+		w.setType(Integer.parseInt(s));
 	}
 }
