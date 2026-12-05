@@ -33,9 +33,12 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Enumeration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Stack;
 import java.util.stream.Stream;
@@ -50,6 +53,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
 import javax.swing.tree.TreePath;
+import joptsimple.internal.Strings;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
@@ -478,8 +482,9 @@ class WidgetInspector extends DevToolsFrame
 			return;
 		}
 
-		MenuEntry[] menuEntries = client.getMenuEntries();
+		pruneInvisibleTextWidgets();
 
+		MenuEntry[] menuEntries = client.getMenuEntries();
 		for (int i = 0; i < menuEntries.length; i++)
 		{
 			MenuEntry entry = menuEntries[i];
@@ -498,6 +503,17 @@ class WidgetInspector extends DevToolsFrame
 
 			entry.setTarget(ColorUtil.wrapWithColorTag(name, color));
 		}
+	}
+
+	private void pruneInvisibleTextWidgets()
+	{
+		List<MenuEntry> menuEntries = new ArrayList<>(Arrays.asList(client.getMenuEntries()));
+		menuEntries.removeIf(entry -> {
+			Widget w = getWidgetForMenuOption(entry.getType(), entry.getParam0(), entry.getParam1());
+			return w != null && w.getType() == WidgetType.TEXT && Strings.isNullOrEmpty(w.getText());
+		});
+
+		client.setMenuEntries(menuEntries.toArray(new MenuEntry[0]));
 	}
 
 	Color colorForWidget(int index, int length)
