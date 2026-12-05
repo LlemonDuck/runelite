@@ -68,6 +68,7 @@ import net.runelite.api.events.MenuEntryAdded;
 import net.runelite.api.events.ScriptCallbackEvent;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.VarbitChanged;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.kit.KitType;
 import net.runelite.client.chat.ChatMessageBuilder;
@@ -672,6 +673,27 @@ public class DevToolsPlugin extends Plugin
 			for (Field f : clazz.getDeclaredFields())
 			{
 				map.put(f.getInt(null), f.getName());
+			}
+		}
+		catch (ReflectiveOperationException e)
+		{
+			log.debug("Failed to load fields", e);
+		}
+
+		return map.build();
+	}
+
+	static Map<Integer, String> loadInterfaceFieldNames()
+	{
+		var map = ImmutableMap.<Integer, String>builder();
+		try
+		{
+			for (Class inner : InterfaceID.class.getDeclaredClasses())
+			{
+				for (Field f : inner.getDeclaredFields())
+				{
+					map.put(f.getInt(null), inner.getSimpleName() + "." + f.getName());
+				}
 			}
 		}
 		catch (ReflectiveOperationException e)

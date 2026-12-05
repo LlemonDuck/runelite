@@ -31,19 +31,50 @@ import com.google.inject.Inject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import javax.swing.SwingUtilities;
 import javax.swing.table.AbstractTableModel;
 import net.runelite.api.Client;
 import net.runelite.api.WidgetNode;
-import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
+import net.runelite.api.widgets.WidgetPositionMode;
+import net.runelite.api.widgets.WidgetSizeMode;
+import net.runelite.api.widgets.WidgetTextAlignment;
 import net.runelite.api.widgets.WidgetType;
 import net.runelite.client.callback.ClientThread;
 
 public class WidgetInfoTableModel extends AbstractTableModel
 {
+	private static final BiMap<Integer, String> WIDGET_ID_NAMES = HashBiMap.create(DevToolsPlugin.loadInterfaceFieldNames());
 	private static final BiMap<Integer, String> WIDGET_TYPE_NAMES = HashBiMap.create(DevToolsPlugin.loadFieldNames(WidgetType.class));
+	private static final BiMap<Integer, String> WIDGET_SIZE_NAMES = HashBiMap.create(DevToolsPlugin.loadFieldNames(WidgetSizeMode.class));
+	private static final BiMap<Integer, String> WIDGET_XPOS_MODE_NAMES = HashBiMap.create(Map.of(
+		WidgetPositionMode.ABSOLUTE_LEFT, "ABSOLUTE_LEFT",
+		WidgetPositionMode.ABSOLUTE_CENTER, "ABSOLUTE_CENTER",
+		WidgetPositionMode.ABSOLUTE_RIGHT, "ABSOLUTE_RIGHT",
+		WidgetPositionMode.LEFT_16384THS, "LEFT_16384THS",
+		WidgetPositionMode.CENTER_16384THS, "CENTER_16384THS",
+		WidgetPositionMode.RIGHT_16384THS, "RIGHT_16384THS"
+	));
+	private static final BiMap<Integer, String> WIDGET_YPOS_MODE_NAMES = HashBiMap.create(Map.of(
+		WidgetPositionMode.ABSOLUTE_TOP, "ABSOLUTE_TOP",
+		WidgetPositionMode.ABSOLUTE_CENTER, "ABSOLUTE_CENTER",
+		WidgetPositionMode.ABSOLUTE_BOTTOM, "ABSOLUTE_BOTTOM",
+		WidgetPositionMode.TOP_16384THS, "TOP_16384THS",
+		WidgetPositionMode.CENTER_16384THS, "CENTER_16384THS",
+		WidgetPositionMode.BOTTOM_16384THS, "BOTTOM_16384THS"
+	));
+	private static final BiMap<Integer, String> WIDGET_X_TEXT_ALIGNMENT_NAMES = HashBiMap.create(Map.of(
+		WidgetTextAlignment.LEFT, "LEFT",
+		WidgetTextAlignment.CENTER, "CENTER",
+		WidgetTextAlignment.RIGHT, "RIGHT"
+	));
+	private static final BiMap<Integer, String> WIDGET_Y_TEXT_ALIGNMENT_NAMES = HashBiMap.create(Map.of(
+		WidgetTextAlignment.TOP, "TOP",
+		WidgetTextAlignment.CENTER, "CENTER",
+		WidgetTextAlignment.BOTTOM, "BOTTOM"
+	));
 
 	@Inject
 	private ClientThread clientThread;
@@ -147,10 +178,10 @@ public class WidgetInfoTableModel extends AbstractTableModel
 	{
 		List<WidgetField<?>> out = new ArrayList<>();
 
-		out.add(new WidgetField<>("Id", Widget::getId));
-		out.add(new WidgetField<>("Type", WidgetInfoTableModel::getWidgetType, WidgetInfoTableModel::setWidgetType, String.class));
+		out.add(new WidgetField<>("Id", getInterfaceId(Widget::getId)));
+		out.add(new WidgetField<>("Type", namedIntGetter(WIDGET_TYPE_NAMES, Widget::getType), namedIntSetter(WIDGET_TYPE_NAMES, Widget::setType), String.class));
 		out.add(new WidgetField<>("ContentType", Widget::getContentType, Widget::setContentType, Integer.class));
-		out.add(new WidgetField<>("ParentId", Widget::getParentId));
+		out.add(new WidgetField<>("ParentId", getInterfaceId(Widget::getParentId)));
 		out.add(new WidgetField<>("SelfHidden", Widget::isSelfHidden, Widget::setHidden, Boolean.class));
 		out.add(new WidgetField<>("Hidden", Widget::isHidden));
 		out.add(new WidgetField<>("Text", Widget::getText, Widget::setText, String.class));
@@ -183,13 +214,13 @@ public class WidgetInfoTableModel extends AbstractTableModel
 		out.add(new WidgetField<>("OriginalY", Widget::getOriginalY, Widget::setOriginalY, Integer.class));
 		out.add(new WidgetField<>("OriginalWidth", Widget::getOriginalWidth, Widget::setOriginalWidth, Integer.class));
 		out.add(new WidgetField<>("OriginalHeight", Widget::getOriginalHeight, Widget::setOriginalHeight, Integer.class));
-		out.add(new WidgetField<>("XPositionMode", Widget::getXPositionMode, Widget::setXPositionMode, Integer.class));
-		out.add(new WidgetField<>("YPositionMode", Widget::getYPositionMode, Widget::setYPositionMode, Integer.class));
-		out.add(new WidgetField<>("WidthMode", Widget::getWidthMode, Widget::setWidthMode, Integer.class));
-		out.add(new WidgetField<>("HeightMode", Widget::getHeightMode, Widget::setHeightMode, Integer.class));
+		out.add(new WidgetField<>("XPositionMode", namedIntGetter(WIDGET_XPOS_MODE_NAMES, Widget::getXPositionMode), namedIntSetter(WIDGET_XPOS_MODE_NAMES, Widget::setXPositionMode), String.class));
+		out.add(new WidgetField<>("YPositionMode", namedIntGetter(WIDGET_YPOS_MODE_NAMES, Widget::getYPositionMode), namedIntSetter(WIDGET_YPOS_MODE_NAMES, Widget::setYPositionMode), String.class));
+		out.add(new WidgetField<>("WidthMode", namedIntGetter(WIDGET_SIZE_NAMES, Widget::getWidthMode), namedIntSetter(WIDGET_SIZE_NAMES, Widget::setWidthMode), String.class));
+		out.add(new WidgetField<>("HeightMode", namedIntGetter(WIDGET_SIZE_NAMES, Widget::getHeightMode), namedIntSetter(WIDGET_SIZE_NAMES, Widget::setHeightMode), String.class));
 		out.add(new WidgetField<>("LineHeight", Widget::getLineHeight, Widget::setLineHeight, Integer.class));
-		out.add(new WidgetField<>("XTextAlignment", Widget::getXTextAlignment, Widget::setXTextAlignment, Integer.class));
-		out.add(new WidgetField<>("YTextAlignment", Widget::getYTextAlignment, Widget::setYTextAlignment, Integer.class));
+		out.add(new WidgetField<>("XTextAlignment", namedIntGetter(WIDGET_X_TEXT_ALIGNMENT_NAMES, Widget::getXTextAlignment), namedIntSetter(WIDGET_X_TEXT_ALIGNMENT_NAMES, Widget::setXTextAlignment), String.class));
+		out.add(new WidgetField<>("YTextAlignment", namedIntGetter(WIDGET_Y_TEXT_ALIGNMENT_NAMES, Widget::getYTextAlignment), namedIntSetter(WIDGET_Y_TEXT_ALIGNMENT_NAMES, Widget::setYTextAlignment), String.class));
 		out.add(new WidgetField<>("RelativeX", Widget::getRelativeX, Widget::setRelativeX, Integer.class));
 		out.add(new WidgetField<>("RelativeY", Widget::getRelativeY, Widget::setRelativeY, Integer.class));
 		out.add(new WidgetField<>("Width", Widget::getWidth, Widget::setWidth, Integer.class));
@@ -224,25 +255,48 @@ public class WidgetInfoTableModel extends AbstractTableModel
 		return out;
 	}
 
-	private static String getWidgetType(Widget w)
+	private static Function<Widget, String> namedIntGetter(Map<Integer, String> map, Function<Widget, Integer> getter)
 	{
-		String name = WIDGET_TYPE_NAMES.get(w.getType());
-		if (name != null)
+		return w ->
 		{
-			return name + " (" + w.getType() + ")";
-		}
+			int value = getter.apply(w);
+			String name = map.get(value);
+			if (name != null)
+			{
+				return name + " (" + value + ")";
+			}
 
-		return Integer.toString(w.getType());
+			return Integer.toString(value);
+		};
 	}
 
-	private static void setWidgetType(Widget w, String s)
+	private static BiConsumer<Widget, String> namedIntSetter(BiMap<Integer, String> map, BiConsumer<Widget, Integer> setter)
 	{
-		Integer i = WIDGET_TYPE_NAMES.inverse().get(s);
-		if (i != null)
+		return (w, s) ->
 		{
-			w.setType(i);
-		}
+			Integer i = map.inverse().get(s);
+			if (i != null)
+			{
+				setter.accept(w, i);
+				return;
+			}
 
-		w.setType(Integer.parseInt(s));
+			setter.accept(w, Integer.parseInt(s));
+		};
+	}
+
+	private static Function<Widget, String> getInterfaceId(Function<Widget, Integer> getter)
+	{
+		return w ->
+		{
+			WIDGET_ID_NAMES.putAll(DevToolsPlugin.loadInterfaceFieldNames());
+			int id = getter.apply(w);
+			int high = id >> 16;
+			int low = id & 0xFFFF;
+			String dotForm = high + "." + low;
+
+			String name = WIDGET_ID_NAMES.getOrDefault(id, "Unknown");
+			return name + " (" + dotForm + ")";
+		};
 	}
 }
